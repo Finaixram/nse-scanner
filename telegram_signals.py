@@ -4,12 +4,13 @@ telegram_signals.py
 Polls /api/data every 30 min during market hours and sends Telegram
 alerts when bias CHANGES. Skips is_demo=True or success=False data.
 
-Env vars: TELEGRAM_TOKEN, TELEGRAM_CHAT_ID, SCANNER_URL
+Env vars: TELEGRAM_BOT_TOKEN (or TELEGRAM_TOKEN), TELEGRAM_CHAT_ID, SCANNER_URL
 """
 
 import os, time, datetime, urllib.request, json
 
-TELEGRAM_TOKEN   = os.environ.get("TELEGRAM_TOKEN",   "8798747663:AAERtT14sv1oS8msRHVlGgky4fZpfOBydFM")
+# Token comes only from the environment (GitHub secret / Render env var), never from code.
+TELEGRAM_TOKEN   = os.environ.get("TELEGRAM_BOT_TOKEN") or os.environ.get("TELEGRAM_TOKEN", "")
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "1332778697")
 SCANNER_URL      = os.environ.get("SCANNER_URL",      "https://nse-scanner-bz8s.onrender.com")
 POLL_SECONDS     = 30 * 60
@@ -34,6 +35,9 @@ def _is_market_open():
 
 
 def _send_tg(text):
+    if not TELEGRAM_TOKEN:
+        print("[TG] No TELEGRAM_BOT_TOKEN set, message not sent")
+        return
     try:
         url  = "https://api.telegram.org/bot" + TELEGRAM_TOKEN + "/sendMessage"
         body = json.dumps({"chat_id": TELEGRAM_CHAT_ID, "text": text, "parse_mode": "HTML"}).encode()
